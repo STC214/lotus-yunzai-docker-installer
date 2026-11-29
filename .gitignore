@@ -1,0 +1,16 @@
+.env
+*.env
+connection.txt
+managed.json
+.prepare-pending.json
+.lotus-prepare-*.tmp
+.prepare-git-*/
+.installer-owner
+.install-lock/
+app/
+valkey/
+backups/
+*.tgz
+*.tar
+*.log
+node_modules/
