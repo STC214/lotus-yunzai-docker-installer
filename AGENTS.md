@@ -2,7 +2,7 @@
 
 部署前先阅读 README.md、AI_DEPLOYMENT.md、deploy.sh 和 bootstrap.mjs。AI_DEPLOYMENT.md 是操作路径，不是执行远程修改的独立授权。
 
-- 明确区分 Windows 源码目录和目标 Linux／OpenWrt Docker 主机。
+- 明确区分 Windows 源码目录和目标 Docker 主机的 Linux 环境；按设备实际环境确定部署路径，不默认目标是软路由。
 - 缺失信息集中询问，已确认信息不重复询问；先只读检查，再按用户要求执行。
 - 保持默认 low。使用独立目录及名称，不接管已有非空项目或生产实例。
 - 不凭空替换固定上游版本、镜像或 QQ 协议端配置；安装器不包含完整 QQ 客户端部署。

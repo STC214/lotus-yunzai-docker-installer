@@ -51,7 +51,7 @@ LLBOT_CONTAINER = 只读核对后的实际容器名，或“尚未安装”
 
 ## 3 只读预检
 
-以下命令在目标 Linux／OpenWrt 主机执行：
+以下命令在目标 Docker 主机的 Linux 环境中执行：
 
 ~~~sh
 uname -m
@@ -63,7 +63,7 @@ df -h
 free -m
 ~~~
 
-按实际持久化路径检查挂载、剩余空间及目录内容，同时检查 Docker Root Dir 所在文件系统。Docker 启用 containerd 镜像存储时，在宿主机确认实际生效的 containerd 存储目录，再通过 `CONTAINERD_ROOT` 传给安装命令；不要假设镜像和 Docker Root Dir 同盘。OpenWrt 不要将大体积依赖写入小容量 overlay。8 GiB 是默认预检门槛，不是运行期资料的占用保证。
+按实际持久化路径检查挂载、剩余空间及目录内容，同时检查 Docker Root Dir 所在文件系统。Docker 启用 containerd 镜像存储时，在宿主机确认实际生效的 containerd 存储目录，再通过 `CONTAINERD_ROOT` 传给安装命令；不要假设镜像和 Docker Root Dir 同盘。若目标环境使用小容量系统盘或 overlay，不要把大体积依赖写入其中。8 GiB 是默认预检门槛，不是运行期资料的占用保证。
 
 不要输出完整 docker inspect：环境变量可能含令牌。只读取需要的字段，例如镜像、状态、标签、挂载和网络。日志可能包含账号或验证链接，也须限制读取范围并脱敏。
 
@@ -85,7 +85,7 @@ free -m
 
 ## 4 上传和本地验证
 
-本项目在 Windows 下只存放源码。运行部署命令的位置是远程 Linux／OpenWrt，不是 Windows PowerShell。
+Windows 可用于存放源码和运行开发测试。部署命令应在目标 Docker 主机的 Linux 环境中运行，并使用本地 Unix socket；不要在 Windows PowerShell 中直接运行。
 
 上传整个目录，包括 Dockerfile、bootstrap.mjs 和 deploy.sh；不要只传一个 sh 文件。上传前检查文件为 UTF-8、脚本使用 LF 换行。可以使用 SFTP／SCP，连接参数使用用户确认的值。
 
@@ -97,16 +97,16 @@ node --check bootstrap.mjs
 node --test test/bootstrap.test.mjs test/cli.test.mjs
 ~~~
 
-Node 只用于开发测试，不是远程运行安装器的主机依赖。目标机没有 Node 时至少运行 sh -n；不要因此给软路由额外安装 Node。
+Node 只用于开发测试，不是运行安装器的主机依赖。目标主机没有 Node 时至少运行 `sh -n deploy.sh`，无需为此额外安装 Node。
 
 记录实际退出码。当前离线测试通过不等于 Docker 镜像已经构建成功。
 
 ## 5 执行一次安装并持续跟踪
 
-在远程安装器目录，使用本次已经确认的参数。下面示例数字必须替换：
+在目标主机的安装器目录执行。将示例路径、QQ 号码及其他参数换成本次已确认的实际值：
 
 ~~~sh
-LOTUS_HOME=/mnt/sda4/lotus-easy LOTUS_NAME=lotus-easy BOT_QQ=123456789 MASTER_QQ=987654321 INIT_CPUS=1 INIT_MEMORY=2g sh deploy.sh install
+LOTUS_HOME=/mnt/data/lotus-easy LOTUS_NAME=lotus-easy BOT_QQ=123456789 MASTER_QQ=987654321 INIT_CPUS=1 INIT_MEMORY=2g sh deploy.sh install
 ~~~
 
 不要打印包含真实令牌的环境；不要打开 set -x。不把密钥放进 SSH 命令行、聊天回复或提交记录。若初始化确需 GITHUB_TOKEN，使用只对该安装进程有效的环境，并在完成后清除。
@@ -182,7 +182,7 @@ LOTUS_NAME 不同，上述名字也应相应变化。专用网络中的 Valkey �
 启动后先执行：
 
 ~~~sh
-LOTUS_HOME=/mnt/sda4/lotus-easy LOTUS_NAME=lotus-easy sh deploy.sh status
+LOTUS_HOME=/mnt/data/lotus-easy LOTUS_NAME=lotus-easy sh deploy.sh status
 ~~~
 
 不要把 TCP 端口可连接当作 QQ 已登录，把 PONG 当作备份可恢复，把 low 写在示例里当作真实配置已生效。

@@ -1,6 +1,6 @@
 # Docker 荷花云仔一键部署
 
-在 **Linux／OpenWrt Docker 主机**执行一次脚本，自动准备荷花云仔、持久化 Valkey、low 渲染配置和随机 OneBot 令牌，完成官方初始化后启动。
+在 **支持 Docker 的目标 Linux 环境**执行一次脚本，自动准备荷花云仔、持久化 Valkey、low 渲染配置和随机 OneBot 令牌，完成上游初始化后启动。目标可以是服务器、NAS、虚拟机或 OpenWrt 设备，前提是满足下述部署要求。
 
 这是独立安装器，不是上游官方项目。默认固定主仓提交 64c033e7bdacb123018d0aab3a8a3e7fb1df01f3、Bun 1.4.4、Valkey 8.1.12，不使用滚动 latest。
 
@@ -8,18 +8,18 @@
 
 ## 最少操作
 
-1. 将本目录整体上传到软路由，例如 /mnt/sda4/installers/18_Docker_lotusYz。
-2. SSH 登录软路由，进入该目录，将下面两个 QQ 改成自己的号码后执行：
+1. 将本目录整体复制到目标 Docker 主机。若在另一台设备上操作，可用 SCP 或 SFTP 上传。
+2. 在目标主机打开终端（远程操作时可用 SSH），进入安装器目录。将示例路径 `/mnt/data/lotus-easy` 换成目标主机上已确认的独立持久化目录，并替换两个 QQ 号码后执行：
 
 ~~~sh
-LOTUS_HOME=/mnt/sda4/lotus-easy BOT_QQ=123456789 MASTER_QQ=987654321 sh deploy.sh install
+LOTUS_HOME=/mnt/data/lotus-easy BOT_QQ=123456789 MASTER_QQ=987654321 sh deploy.sh install
 ~~~
 
 3. 等待完成，将生成的地址与令牌填入已有 LLBot 的 OneBot 反向 WebSocket，登录 QQ 后测试。
 
 BOT_QQ 是机器人 QQ，MASTER_QQ 是主人 QQ，必须成对填写且不同。可以不填，但那样只授予终端主人权限，QQ 主人需之后设置。重试 install 时须使用相同参数。
 
-Windows 只是存放脚本和运行开发测试的地方。部署脚本须在 Linux／OpenWrt Docker 主机上经本地 Unix socket 运行，磁盘检查才会读到正确的文件系统。目标机需要 Docker 和常见命令行工具（含 `mktemp`）；不要求主机安装 Python、Git、Bun 或 Compose。
+Windows 可用于存放源码和运行开发测试。部署脚本须在目标 Docker 主机的 Linux 环境中经本地 Unix socket 运行，磁盘检查才会读到正确的文件系统。目标机需要 Docker 和常见命令行工具（含 `mktemp`）；不要求主机安装 Python、Git、Bun 或 Compose。
 
 ## 自动部署哪些组件
 
@@ -42,7 +42,7 @@ Windows 只是存放脚本和运行开发测试的地方。部署脚本须在 Li
 已有 LLBot 的用户只需完成一次连接：
 
 ~~~sh
-LOTUS_HOME=/mnt/sda4/lotus-easy sh deploy.sh connection
+LOTUS_HOME=/mnt/data/lotus-easy sh deploy.sh connection
 # 确认 llbot 是要使用的协议端，然后加入新网络
 docker network connect lotus-easy-net llbot
 ~~~
@@ -71,7 +71,7 @@ LOTUS_HOME/
   backups/              冷备份
 ~~~
 
-默认目录 /opt/lotus-easy 适合有足够空间的 Linux 主机。**OpenWrt 请确认数据盘和 Docker 存储盘已经挂载，不要使用小容量 overlay。** 脚本分别检查数据目录、Docker Root Dir，以及启用 containerd 镜像存储时明确确认的 containerd 目录。8 GiB 是各项默认安装预检门槛，不是长期占用上限。脚本不分区、不格式化、不自动挂载。
+默认目录为 `/opt/lotus-easy`，仅在所在文件系统空间充足且适合持久化时使用。**如果目标环境使用小容量系统盘或 overlay，请确认容量充足的数据盘和 Docker 存储盘已挂载。** 脚本分别检查数据目录、Docker Root Dir，以及启用 containerd 镜像存储时明确确认的 containerd 目录。8 GiB 是各项默认安装预检门槛，不是长期占用上限。脚本不分区、不格式化、不自动挂载。
 
 请使用全新独立目录，不要指向或嵌套在已有实例、安装器目录的上级或系统目录。非空且没有本安装器标记的目录会被拒绝接管；同名容器／网络若不属于本目录也会停止。旧版只有路径而没有实例名称的标记不会被自动迁移。
 
@@ -80,12 +80,12 @@ LOTUS_HOME/
 在脚本目录执行，始终使用相同 LOTUS_HOME，自定义 LOTUS_NAME 时也要提供：
 
 ~~~sh
-LOTUS_HOME=/mnt/sda4/lotus-easy sh deploy.sh status
-LOTUS_HOME=/mnt/sda4/lotus-easy sh deploy.sh logs
-LOTUS_HOME=/mnt/sda4/lotus-easy sh deploy.sh restart
-LOTUS_HOME=/mnt/sda4/lotus-easy sh deploy.sh stop
-LOTUS_HOME=/mnt/sda4/lotus-easy sh deploy.sh start
-LOTUS_HOME=/mnt/sda4/lotus-easy sh deploy.sh backup
+LOTUS_HOME=/mnt/data/lotus-easy sh deploy.sh status
+LOTUS_HOME=/mnt/data/lotus-easy sh deploy.sh logs
+LOTUS_HOME=/mnt/data/lotus-easy sh deploy.sh restart
+LOTUS_HOME=/mnt/data/lotus-easy sh deploy.sh stop
+LOTUS_HOME=/mnt/data/lotus-easy sh deploy.sh start
+LOTUS_HOME=/mnt/data/lotus-easy sh deploy.sh backup
 ~~~
 
 logs 跟随输出，缺少主容器时查看数据库，Ctrl+C 只结束查看。stop 可以停止部分安装中已有的容器，不删容器或数据；start／restart 要求两个容器都存在。没有自动卸载、prune 或清空账号命令。
